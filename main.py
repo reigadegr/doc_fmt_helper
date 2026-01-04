@@ -9,9 +9,11 @@ from docx.shared import Pt
 def force_apply_body_format(doc: Document):
     """
     强制遍历文档中所有正文段落，覆盖为：
-    - 宋体 小四 (12pt)
-    - 行距固定值 20磅
-    - 首行缩进 2字符 (24pt)
+    - 英文/数字：Times New Roman
+    - 中文：宋体
+    - 字号：小四 (12pt)
+    - 行距：固定值 20磅
+    - 首行缩进：2字符 (24pt)
     """
     print("🔄 正在强制遍历并覆盖所有正文格式...")
 
@@ -27,13 +29,18 @@ def force_apply_body_format(doc: Document):
         # 首行缩进：小四(12pt) * 2字符 = 24pt
         pf.first_line_indent = Pt(24)
 
-        # --- 2. 设置文字格式 (字体、字号) ---
-        # 遍历段落内的每一个文本片段
+        # --- 2. 设置文字格式 (中英分离) ---
         for run in paragraph.runs:
-            run.font.name = "宋体"
             run.font.size = Pt(12)  # 【小四】 = 12pt
 
-            # 【关键】强制设置中文字体
+            # 【步骤1】设置英文字体 (英文、数字、符号)
+            # font.name 对应的是 ASCII/Latin 字符
+            run.font.name = "Times New Roman"
+            # 同时设置 hAnsi (高ANSI字符) 以确保在大多数Word版本中生效
+            run._element.rPr.rFonts.set(qn("w:hAnsi"), "Times New Roman")
+
+            # 【步骤2】设置中文字体 (汉字)
+            # eastAsia 对应的是东亚字符 (中日韩)
             run._element.rPr.rFonts.set(qn("w:eastAsia"), "宋体")
 
 
@@ -65,7 +72,9 @@ def main():
         doc.save(input_file)
 
         print("✅ 强制格式化完成！")
-        print("   - 已强制将全部正文改为：宋体 小四")
+        print("   - 中文字体：宋体")
+        print("   - 英文/数字：Times New Roman")
+        print("   - 字号：小四 (12pt)")
         print("   - 行距：固定值 20磅")
         print("   - 缩进：首行 2字符")
 
